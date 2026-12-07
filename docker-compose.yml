@@ -1,0 +1,57 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto_broker
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    environment:
+      - TZ=America/Fortaleza
+    volumes:
+      - ./homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - mosquitto
+      
+  llm_agent:
+      build:
+        context: ./llm_agent
+        dockerfile: Dockerfile
+      container_name: llm_agent
+      profiles: ["llm"]
+      restart: unless-stopped
+      extra_hosts:
+        - "host.docker.internal:host-gateway"
+      env_file:
+        - ./llm_agent/.env
+      environment:
+        - TZ=America/Fortaleza
+      depends_on:
+        - mosquitto
+
+  whatsapp_bridge:
+      build:
+        context: ./whatsapp_bridge
+        dockerfile: Dockerfile
+      container_name: whatsapp_bridge
+      profiles: ["bridge"]
+      restart: unless-stopped
+      env_file:
+        - ./whatsapp_bridge/.env
+      volumes:
+        - ./whatsapp_bridge/auth_info_baileys:/app/auth_info_baileys
+        - ./whatsapp_bridge/logs:/app/logs
+      depends_on:
+        - mosquitto

@@ -1,0 +1,386 @@
+- id: publicar_clima_mqtt_telemetria
+  alias: 'MQTT: Publicar temperatura e umidade do clima'
+  description: ''
+  triggers:
+  - trigger: humidity.changed
+    target:
+      entity_id: weather.home
+    options:
+      threshold:
+        type: any
+  - trigger: temperature.changed
+    target:
+      entity_id: weather.home
+    options:
+      threshold:
+        type: any
+  - trigger: button.pressed
+    target:
+      entity_id: input_button.external_area_update_mqtt_weather
+    options:
+      press_count: '1'
+  conditions:
+  - condition: template
+    value_template: "{{ states('weather.home') not in ['unknown', 'unavailable', 'none']\n
+      \  and state_attr('weather.home', 'temperature') is not none\n   and state_attr('weather.home',
+      'humidity') is not none }}\n"
+  actions:
+  - action: mqtt.publish
+    data:
+      topic: casa/ambiente/externo/status
+      payload: online
+      retain: true
+  - action: mqtt.publish
+    data:
+      topic: casa/ambiente/externo/telemetria
+      payload: '{% set temp = state_attr(''weather.home'', ''temperature'') | float(none)
+        %} {% set hum = state_attr(''weather.home'', ''humidity'') | int(none) %}
+        {"temperatura": {{ temp | round(1) }}, "umidade": {{ hum }}}
+
+        '
+      retain: true
+      qos: '1'
+  mode: single
+- id: '1796513762304'
+  alias: 'MQTT: Alerta de Temperatura'
+  description: ''
+  triggers:
+  - trigger: temperature.crossed_threshold
+    target:
+      entity_id: sensor.temperatura_ambiente_virtual
+    options:
+      threshold:
+        type: above
+        value:
+          active_choice: number
+          number: 30
+          unit_of_measurement: °C
+  - trigger: temperature.crossed_threshold
+    target:
+      entity_id: sensor.open_meteo_temperature
+    options:
+      threshold:
+        type: above
+        value:
+          active_choice: number
+          number: 30
+          unit_of_measurement: °C
+  conditions: []
+  actions:
+  - action: mqtt.publish
+    metadata: {}
+    data:
+      qos: '1'
+      topic: casa/alertas/temperatura
+      evaluate_payload: false
+      payload: "{% set t_int = states('sensor.temperatura_ambiente_virtual') | float(0)
+        | round(1) %} {% set t_ext = states('sensor.open_meteo_temperature') | float(0)
+        | round(1) %} {\n  \"internal_alert\": {{ 'true' if t_int > 30 else 'false'
+        }},\n  \"internal_temp_c\": {{ t_int }},\n  \"external_alert\": {{ 'true'
+        if t_ext > 30 else 'false' }},\n  \"external_temp_c\": {{ t_ext }}\n}\n"
+  mode: single
+- id: solarman_registrou_ligou
+  alias: 'Solar: Solarman ligou (1º do dia, -20 min)'
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.external_area_inverter_connection
+    to:
+    - 'on'
+    for:
+      hours: 0
+      minutes: 20
+      seconds: 0
+  conditions:
+  - condition: template
+    value_template: '{{ states(''input_datetime.external_area_solarman_hora_que_ligou'')
+      in [''00:00:00'', ''unknown'', ''unavailable''] }}
+
+      '
+  actions:
+  - variables:
+      hora_completa: '{{ as_datetime(now() - timedelta(minutes=20)).strftime(''%H:%M:%S'')
+        }}'
+      hora_curta: '{{ as_datetime(now() - timedelta(minutes=20)).strftime(''%H:%M'')
+        }}'
+      agora_iso: '{{ as_datetime(now() - timedelta(minutes=20)).isoformat() }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.external_area_solarman_hora_que_ligou
+    data:
+      time: '{{ hora_completa }}'
+  - action: mqtt.publish
+    data:
+      topic: casa/solar/eventos
+      retain: false
+      payload: "{\n  \"timestamp\": \"{{ agora_iso }}\",\n  \"hora\": \"{{ hora_curta
+        }}\",\n  \"sistema\": \"solarman\",\n  \"evento\": \"ligou\"\n}\n"
+  mode: single
+- id: solarman_registrou_desligou
+  alias: 'Solar: Solarman desligou (30 min)'
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.external_area_inverter_connection
+    to:
+    - unavailable
+    - unknown
+    - 'off'
+    for: 00:30:00
+  actions:
+  - variables:
+      hora_completa: '{{ as_datetime(now()).strftime(''%H:%M:%S'') }}'
+      hora_curta: '{{ as_datetime(now()).strftime(''%H:%M'') }}'
+      agora_iso: '{{ as_datetime(now()).isoformat() }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.external_area_solarman_hora_que_desligou
+    data:
+      time: '{{ hora_completa }}'
+  - action: mqtt.publish
+    data:
+      topic: casa/solar/eventos
+      retain: false
+      payload: "{\n  \"timestamp\": \"{{ agora_iso }}\",\n  \"hora\": \"{{ hora_curta
+        }}\",\n  \"sistema\": \"solarman\",\n  \"evento\": \"desligou\"\n}\n"
+  mode: single
+- id: sungrow_registrou_ligou
+  alias: 'Solar: Sungrow ligou (1º do dia, -20 min)'
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.external_area_older_inverter_local_connectivity
+    for:
+      hours: 0
+      minutes: 20
+      seconds: 0
+    to:
+    - 'on'
+  conditions:
+  - condition: template
+    value_template: '{{ states(''input_datetime.external_area_sungrow_hora_que_ligou'')
+      in [''00:00:00'', ''unknown'', ''unavailable''] }}
+
+      '
+  actions:
+  - variables:
+      hora_completa: '{{ as_datetime(now() - timedelta(minutes=20)).strftime(''%H:%M:%S'')
+        }}'
+      hora_curta: '{{ as_datetime(now() - timedelta(minutes=20)).strftime(''%H:%M'')
+        }}'
+      agora_iso: '{{ as_datetime(now() - timedelta(minutes=20)).isoformat() }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.external_area_sungrow_hora_que_ligou
+    data:
+      time: '{{ hora_completa }}'
+  - action: mqtt.publish
+    data:
+      topic: casa/solar/eventos
+      retain: false
+      payload: "{\n  \"timestamp\": \"{{ agora_iso }}\",\n  \"hora\": \"{{ hora_curta
+        }}\",\n  \"sistema\": \"sungrow\",\n  \"evento\": \"ligou\"\n}\n"
+  mode: single
+- id: sungrow_registrou_desligou
+  alias: 'Solar: Sungrow desligou (30 min)'
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.external_area_older_inverter_local_connectivity
+    to:
+    - unavailable
+    - unknown
+    for: 00:30:00
+  actions:
+  - variables:
+      hora_completa: '{{ as_datetime(now()).strftime(''%H:%M:%S'') }}'
+      hora_curta: '{{ as_datetime(now()).strftime(''%H:%M'') }}'
+      agora_iso: '{{ as_datetime(now()).isoformat() }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.external_area_sungrow_hora_que_desligou
+    data:
+      time: '{{ hora_completa }}'
+  - action: mqtt.publish
+    data:
+      topic: casa/solar/eventos
+      retain: false
+      payload: "{\n  \"timestamp\": \"{{ agora_iso }}\",\n  \"hora\": \"{{ hora_curta
+        }}\",\n  \"sistema\": \"sungrow\",\n  \"evento\": \"desligou\"\n}\n"
+  mode: single
+- id: solar_reset_horarios_diario
+  alias: 'Solar: Resetar horários de ligar/desligar às 00:01'
+  mode: single
+  triggers:
+  - trigger: time
+    at: 00:01:00
+  actions:
+  - action: input_datetime.set_datetime
+    target:
+      entity_id:
+      - input_datetime.external_area_solarman_hora_que_ligou
+      - input_datetime.external_area_solarman_hora_que_desligou
+      - input_datetime.external_area_sungrow_hora_que_ligou
+      - input_datetime.external_area_sungrow_hora_que_desligou
+    data:
+      time: 00:00:00
+- id: solar_fechamento_dia_mqtt
+  alias: 'Solar: Publicar fechamento diário no MQTT para resumo da LLM'
+  triggers:
+  - trigger: template
+    id: ambos_desligados_tarde
+    for: 00:05:00
+    value_template: '{% set p_sungrow = states(''sensor.external_area_older_inverter_local_total_active_power'')
+      %} {% set p_solarman = states(''sensor.external_area_inverter_pv_power'') %}
+      {% set sungrow_off = p_sungrow in [''unavailable'', ''unknown'', ''none''] or
+      (p_sungrow | float(0) <= 5) %} {% set solarman_off = p_solarman in [''unavailable'',
+      ''unknown'', ''none''] or (p_solarman | float(0) <= 5) %} {{ now().hour >= 16
+      and sungrow_off and solarman_off }}
+
+      '
+  - trigger: time
+    id: horario_limite_noite
+    at: '19:30:00'
+  conditions:
+  - condition: template
+    value_template: '{% set ultimo = this.attributes.last_triggered %} {{ ultimo is
+      none or ultimo.date() != now().date() }}
+
+      '
+  actions:
+  - variables:
+      t_solarman_raw: '{{ state_attr(''automation.solar_solarman_desligou_30_min'',
+        ''last_triggered'') }}'
+      t_sungrow_raw: '{{ state_attr(''automation.solar_sungrow_desligou_30_min'',
+        ''last_triggered'') }}'
+      alvo_solarman: '{% set base = as_datetime(t_solarman_raw) if t_solarman_raw
+        is not none else (now() - timedelta(minutes=15)) %} {{ (base - timedelta(minutes=10)).isoformat()
+        }}
+
+        '
+      alvo_sungrow: '{% set base = as_datetime(t_sungrow_raw) if t_sungrow_raw is
+        not none else (now() - timedelta(minutes=15)) %} {{ (base - timedelta(minutes=10)).isoformat()
+        }}
+
+        '
+      janela_inicio: '{% set a = as_datetime(alvo_solarman) %} {% set b = as_datetime(alvo_sungrow)
+        %} {{ ([a, b] | min - timedelta(minutes=20)).isoformat() }}
+
+        '
+      janela_fim: '{% set a = as_datetime(alvo_solarman) %} {% set b = as_datetime(alvo_sungrow)
+        %} {{ ([a, b] | max + timedelta(minutes=1)).isoformat() }}
+
+        '
+  - action: recorder.get_history
+    data:
+      entity_id:
+      - sensor.external_area_inverter_today_production
+      - sensor.external_area_older_inverter_local_daily_yield
+      start_time: '{{ janela_inicio }}'
+      end_time: '{{ janela_fim }}'
+    response_variable: hist_solar
+  - action: mqtt.publish
+    data:
+      topic: casa/solar/fechamento_dia
+      retain: false
+      payload: "{% set raw_solarman = hist_solar.get('sensor.external_area_inverter_today_production',
+        []) %} {% set e_solarman_hist = raw_solarman[0] if (raw_solarman | length
+        > 0 and raw_solarman[0] is sequence and raw_solarman[0] is not string) else
+        raw_solarman %}\n{% set raw_sungrow = hist_solar.get('sensor.external_area_older_inverter_local_daily_yield',
+        []) %} {% set e_sungrow_hist = raw_sungrow[0] if (raw_sungrow | length > 0
+        and raw_sungrow[0] is sequence and raw_sungrow[0] is not string) else raw_sungrow
+        %}\n{% set alvo_s_dt = as_datetime(alvo_solarman) %} {% set alvo_g_dt = as_datetime(alvo_sungrow)
+        %}\n{% set ns = namespace(\n  val_solarman=states('sensor.external_area_inverter_today_production')
+        | float(0),\n  val_sungrow=states('sensor.external_area_older_inverter_local_daily_yield')
+        | float(0)\n) %}\n{% for item in e_solarman_hist %}\n  {% if item.last_changed
+        is defined and as_datetime(item.last_changed) <= alvo_s_dt and item.state
+        not in ['unavailable', 'unknown', 'none'] %}\n    {% set ns.val_solarman =
+        item.state | float(ns.val_solarman) %}\n  {% endif %}\n{% endfor %}\n{% for
+        item in e_sungrow_hist %}\n  {% if item.last_changed is defined and as_datetime(item.last_changed)
+        <= alvo_g_dt and item.state not in ['unavailable', 'unknown', 'none'] %}\n
+        \   {% set ns.val_sungrow = item.state | float(ns.val_sungrow) %}\n  {% endif
+        %}\n{% endfor %}\n{% set h_solarman_on = states('input_datetime.external_area_solarman_hora_que_ligou')[0:5]
+        %} {% set h_solarman_off = states('input_datetime.external_area_solarman_hora_que_desligou')[0:5]
+        %} {% set h_sungrow_on = states('input_datetime.external_area_sungrow_hora_que_ligou')[0:5]
+        %} {% set h_sungrow_off = states('input_datetime.external_area_sungrow_hora_que_desligou')[0:5]
+        %}\n{\n  \"data\": \"{{ now().strftime('%Y-%m-%d') }}\",\n  \"hora_fechamento\":
+        \"{{ now().strftime('%H:%M') }}\",\n  \"total_kwh\": {{ (ns.val_solarman +
+        ns.val_sungrow) | round(2) }},\n  \"solarman\": {\n    \"energia_kwh\": {{
+        ns.val_solarman | round(2) }},\n    \"horario_consulta\": \"{{ alvo_s_dt.astimezone().strftime('%H:%M')
+        }}\",\n    \"ligou_as\": \"{{ h_solarman_on }}\",\n    \"desligou_as\": \"{{
+        h_solarman_off }}\"\n  },\n  \"sungrow\": {\n    \"energia_kwh\": {{ ns.val_sungrow
+        | round(2) }},\n    \"horario_consulta\": \"{{ alvo_g_dt.astimezone().strftime('%H:%M')
+        }}\",\n    \"ligou_as\": \"{{ h_sungrow_on }}\",\n    \"desligou_as\": \"{{
+        h_sungrow_off }}\"\n  }\n}\n"
+  mode: single
+- id: agenda_publicar_mqtt_eventos
+  alias: 'Agenda: Publicar eventos de hoje no MQTT'
+  description: ''
+  triggers:
+  - trigger: time
+    at: 07:00:00
+  actions:
+  - action: calendar.get_events
+    target:
+      entity_id:
+      - calendar.birthdays
+      - calendar.calendar
+      - calendar.holidays_in_brazil
+    data:
+      start_date_time: '{{ now().replace(hour=0, minute=0, second=0).isoformat() }}'
+      end_date_time: '{{ now().replace(hour=23, minute=59, second=59).isoformat()
+        }}'
+    response_variable: eventos_hoje
+  - action: mqtt.publish
+    data:
+      topic: casa/agenda/eventos
+      retain: true
+      payload: "{% set ns = namespace(itens=[]) %} {% for cal_id, dados in eventos_hoje.items()
+        %}\n  {% for ev in dados.get('events', []) %}\n    {% set ns.itens = ns.itens
+        + [{\n      'calendario': cal_id,\n      'titulo': ev.summary | default(''),\n
+        \     'inicio': ev.start | default(''),\n      'fim': ev.end | default('')\n
+        \   }] %}\n  {% endfor %}\n{% endfor %} {\n  \"timestamp\": \"{{ now().isoformat()
+        }}\",\n  \"data\": \"{{ now().strftime('%Y-%m-%d') }}\",\n  \"total_eventos\":
+        {{ ns.itens | length }},\n  \"eventos\": {{ ns.itens | tojson }}\n}\n"
+  mode: single
+- id: agenda_lembrete_antecedencia
+  alias: 'Agenda: Lembrete automático 15 min antes do evento'
+  description: ''
+  triggers:
+  - trigger: time_pattern
+    minutes: /1
+  actions:
+  - action: calendar.get_events
+    target:
+      entity_id:
+      - calendar.birthdays
+      - calendar.calendar
+      - calendar.holidays_in_brazil
+    data:
+      start_date_time: '{{ (now() + timedelta(minutes=14)).isoformat() }}'
+      end_date_time: '{{ (now() + timedelta(minutes=16)).isoformat() }}'
+    response_variable: proximos_eventos
+  - variables:
+      candidatos: "{% set ns = namespace(lista=[]) %} {% for cal_id, dados in proximos_eventos.items()
+        %}\n  {% for ev in dados.get('events', []) %}\n    {% set inicio_str = ev.start
+        | string %}\n    {% set chave = (ev.summary | default('')) ~ '|' ~ inicio_str
+        %}\n    {% if chave != states('input_text.ultimo_lembrete_agenda') %}\n      {%
+        set ns.lista = ns.lista + [{\n        'chave': chave,\n        'calendario':
+        cal_id,\n        'titulo': ev.summary | default('Evento sem título'),\n        'inicio':
+        inicio_str,\n        'minutos_antecedencia': 15\n      }] %}\n    {% endif
+        %}\n  {% endfor %}\n{% endfor %} {{ ns.lista }}\n"
+  - condition: template
+    value_template: '{{ candidatos | length > 0 }}'
+  - variables:
+      primeiro: '{{ candidatos[0] }}'
+  - action: mqtt.publish
+    data:
+      topic: casa/agenda/lembretes
+      retain: false
+      payload: "{\n  \"timestamp\": \"{{ now().isoformat() }}\",\n  \"minutos_antecedencia\":
+        {{ primeiro.minutos_antecedencia }},\n  \"calendario\": {{ primeiro.calendario
+        | tojson }},\n  \"titulo\": {{ primeiro.titulo | tojson }},\n  \"inicio\":
+        {{ primeiro.inicio | tojson }}\n}\n"
+  mode: single

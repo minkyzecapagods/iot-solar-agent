@@ -1,0 +1,23 @@
+{
+  "_comentario": "Copie para config/devices.json. Só o que estiver aqui pode ser acionado pelo agente. Sem arquivo = nenhum atuador.",
+  "devices": [
+    {
+      "name": "ventilador",
+      "aliases": ["ventilador da sala", "ventilação"],
+      "kind": "ha_service",
+      "entity_id": "switch.ventilador_sala",
+      "actions": ["ligar", "desligar"],
+      "max_on_seconds": 3600
+    },
+    {
+      "name": "bomba",
+      "aliases": ["bomba d'água", "irrigação"],
+      "kind": "mqtt",
+      "mqtt": { "topic": "casa/atuadores/bomba/set", "on": "ON", "off": "OFF", "retain": false },
+      "state_entity": "switch.bomba",
+      "actions": ["ligar", "desligar"],
+      "max_on_seconds": 600,
+      "requires_confirmation": true
+    }
+  ]
+}

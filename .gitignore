@@ -1,0 +1,6 @@
+# ./.gitignore
+.env
+homeassistant/
+mosquitto/log/
+mosquitto/data/
+virtual_sensors/venv/

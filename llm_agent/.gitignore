@@ -1,0 +1,9 @@
+# llm_agent/.gitignore
+.env
+data/*
+!data/.gitkeep
+config/devices.json
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/

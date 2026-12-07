@@ -1,0 +1,227 @@
+views:
+  - type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: vertical-stack
+                cards:
+                  - type: tile
+                    entity: sensor.external_area_inverter_pv1_power
+                    name: Potência PV1
+                    color: pink
+                    show_entity_picture: false
+                    hide_state: false
+                    vertical: false
+                    features:
+                      - type: trend-graph
+                    features_position: bottom
+                  - type: tile
+                    entity: sensor.external_area_inverter_pv2_power
+                    name: Potência PV2
+                    color: deep-purple
+                    vertical: false
+                    features:
+                      - type: trend-graph
+                    features_position: bottom
+              - type: statistics-graph
+                entities:
+                  - entity: sensor.external_area_inverter_pv1_power
+                    name: PV1
+                    color: pink
+                  - entity: sensor.external_area_inverter_pv2_power
+                    name: PV2
+                    color: deep-purple
+                days_to_show: 1
+                period: hour
+                chart_type: line
+                stat_types:
+                  - mean
+                hide_legend: false
+                expand_legend: false
+                logarithmic_scale: false
+                max_y_axis: 6000
+                energy_date_selection: false
+              - type: vertical-stack
+                cards:
+                  - type: alert
+                    entity: binary_sensor.external_area_inverter_connection
+                    name:
+                      type: entity
+                    vertical: false
+                  - type: tile
+                    entity: switch.external_area_inverter
+                    vertical: false
+                    icon_tap_action:
+                      action: none
+                    features_position: bottom
+                  - type: tile
+                    entity: sensor.external_area_inverter_device_fault
+                    name:
+                      type: entity
+                    vertical: false
+                    features_position: bottom
+                  - type: tile
+                    entity: sensor.external_area_inverter_device_alarm
+                    name:
+                      type: entity
+                    vertical: false
+                    features_position: bottom
+                grid_options:
+                  columns: 6
+            title: Solarman
+            grid_options:
+              columns: full
+          - type: horizontal-stack
+            cards:
+              - type: vertical-stack
+                cards:
+                  - type: tile
+                    entity: sensor.older_inverter_mppt1_power
+                    name: Potência PV1
+                    color: pink
+                    vertical: false
+                    features:
+                      - type: trend-graph
+                    features_position: bottom
+                  - type: tile
+                    entity: sensor.older_inverter_mppt2_power
+                    name: Potência PV2
+                    color: deep-purple
+                    vertical: false
+                    features:
+                      - type: trend-graph
+                    features_position: bottom
+              - type: statistics-graph
+                entities:
+                  - entity: sensor.older_inverter_mppt1_power
+                    name: PV1
+                    color: pink
+                  - entity: sensor.older_inverter_mppt2_power
+                    name: PV2
+                    color: deep-purple
+                days_to_show: 1
+                period: hour
+                chart_type: line
+                stat_types:
+                  - mean
+                hide_legend: false
+                expand_legend: false
+                logarithmic_scale: false
+                max_y_axis: 6000
+                energy_date_selection: false
+              - type: horizontal-stack
+                cards:
+                  - type: vertical-stack
+                    cards:
+                      - type: alert
+                        entity: binary_sensor.external_area_older_inverter_local_connectivity
+                        name:
+                          type: entity
+                        vertical: false
+                      - type: tile
+                        entity: sensor.external_area_older_inverter_local_internal_temperature
+                        name:
+                          type: entity
+                        vertical: false
+                        icon_tap_action:
+                          action: none
+                        features_position: bottom
+                      - type: tile
+                        entity: sensor.older_inverter_local_modbus_status
+                        name:
+                          type: entity
+                        vertical: false
+                        features_position: bottom
+                    grid_options:
+                      columns: 6
+            title: Sungrow
+            grid_options:
+              columns: full
+        column_span: 2
+      - type: grid
+        cards:
+          - type: heading
+            heading: Produção Semanal
+            heading_style: title
+            tap_action:
+              action: navigate
+              navigation_path: /energy
+            icon: mdi:lightning-bolt
+          - type: statistics-graph
+            entities:
+              - sensor.external_area_inverter_today_production
+              - sensor.external_area_older_inverter_local_daily_yield
+            days_to_show: 7
+            period: day
+            chart_type: bar-stack
+            stat_types:
+              - state
+            max_y_axis: 70
+          - type: statistics-graph
+            entities:
+              - entity: sensor.external_area_inverter_today_production
+                name: Produção Diária - Solarman
+                color: primary
+            days_to_show: 7
+            period: day
+            chart_type: bar
+            stat_types:
+              - state
+            hide_legend: false
+            expand_legend: false
+            max_y_axis: 70
+          - type: statistics-graph
+            entities:
+              - entity: sensor.external_area_older_inverter_local_daily_yield
+                name: Produção Diária - Sungrow
+                color: accent
+            days_to_show: 7
+            period: day
+            chart_type: bar
+            stat_types:
+              - change
+            max_y_axis: 70
+    header:
+      card:
+        type: markdown
+        content: |-
+          # Monitoramento Fotovoltaico Integrado
+          Telemetria em tempo real dos inversores **Sungrow** e **Solarman**  
+
+            ⚡ **Geração Atual Total:** {{ (states('sensor.external_area_inverter_pv_power') | float(0) + states('sensor.external_area_older_inverter_local_total_active_power') | float(0)) | round(0) }} W  |  📅 **Produção Hoje:** {{ (states('sensor.external_area_inverter_today_production') | float(0) + states('sensor.external_area_older_inverter_local_daily_yield') | float(0)) | round(2) }} kWh
+        text_only: true
+      layout: responsive
+      badges_position: bottom
+      badges_wrap: scroll
+    badges:
+      - type: entity
+        show_name: true
+        show_state: false
+        show_icon: true
+        entity: update.sungrow_isolarcloud
+        name:
+          - type: text
+            text: Inversor Velho -
+          - type: device
+        color: accent
+        show_entity_picture: true
+        icon: mdi:white-balance-sunny
+        tap_action:
+          action: navigate
+          navigation_path: /config/devices/device/418b9e61761adb02ffefe2f1796f329c
+      - type: entity
+        show_name: true
+        show_state: false
+        show_icon: true
+        entity: update.solarman
+        show_entity_picture: true
+        color: primary
+        tap_action:
+          action: navigate
+          navigation_path: /config/devices/device/74d4c502cd8174e2fca81cd954b35fe5
+        name:
+          - type: text
+            text: Inversor Novo -
+          - type: device

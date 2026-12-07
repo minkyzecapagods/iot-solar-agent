@@ -1,0 +1,6 @@
+# whatsapp_bridge/.gitignore
+node_modules/
+.env
+auth_info_baileys/
+logs/
+data/
