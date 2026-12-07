@@ -18,12 +18,10 @@ tanto com **comandos fixos** (`/temperatura`, `/solar`, `/hoje`...) quanto em **
 2. [Arquitetura](#2-arquitetura)
 3. [Estrutura do repositório](#3-estrutura-do-repositório)
 4. [Como executar](#4-como-executar)
-5. [Atendimento aos requisitos do projeto](#5-atendimento-aos-requisitos-do-projeto)
-6. [Segurança e boas práticas](#6-segurança-e-boas-práticas)
-7. [Desafios de criatividade](#7-desafios-de-criatividade)
-8. [Decisões de projeto](#8-decisões-de-projeto)
-9. [Testes](#9-testes)
-10. [Uso responsável de IA](#11-uso-responsável-de-ia)
+5. [Segurança e boas práticas](#6-segurança-e-boas-práticas)
+6. [Decisões de projeto](#8-decisões-de-projeto)
+7. [Testes](#9-testes)
+8. [Uso responsável de IA](#11-uso-responsável-de-ia)
 
 ---
 
@@ -216,31 +214,7 @@ python virtual_sensor.py --modo normal          # ou --modo calor para disparar 
 4. "Me manda o dashboard do clima" → imagem.
 5. `docker compose stop llm_agent` e mande uma mensagem livre → aviso de IA indisponível + lista de comandos.
 
----
-
-## 5. Atendimento aos requisitos do projeto
-
-| Requisito | Onde está |
-|---|---|
-| Sensor publicando temperatura/umidade com cenário de simulação | `virtual_sensors/` (modos `normal` e `calor`, LWT para falha) |
-| Dashboard no HA com gráficos, indicadores e controles | `homeassistant-config/dashboards/` (clima e inversores) |
-| Automação fixa (sem LLM): ≥ 30 °C gera alerta no WhatsApp | `homeassistant-config/automations.yaml` → `casa/alertas/temperatura` → bridge |
-| Bot WhatsApp integrado ao HA via MQTT | `whatsapp_bridge/` |
-| Agente LLM com no mínimo 3 ferramentas | `llm_agent/` (16 ferramentas) |
-| Camada de segurança | [Seção 6](#6-segurança-e-boas-práticas) |
-| Desafio de criatividade (pelo menos 1) | [Seção 7](#7-desafios-de-criatividade) |
-| Repositório com instruções e README | este arquivo e os READMEs de cada módulo |
-| Configuração do HA exportada | `homeassistant-config/` |
-| Uso responsável de IA | [Seção 11](#11-uso-responsável-de-ia) |
-
-Ferramentas pedidas no enunciado e suas equivalentes: `ler_sensor`, `consultar_historico`, `controlar_dispositivo`,
-`criar_alerta` e `listar_dispositivos` existem com os mesmos nomes. As demais (`listar_alertas`, `remover_alerta`,
-`listar_todo`, `adicionar_todo`, `concluir_todo`, `criar_lista_todo`, `consultar_agenda`, `resumo_solar` e as três de
-imagem) são extensões do projeto.
-
----
-
-## 6. Segurança e boas práticas
+## 5. Segurança e boas práticas
 
 | Medida exigida | Implementação |
 |---|---|
@@ -263,17 +237,7 @@ Outras decisões de segurança:
 
 ---
 
-## 7. Desafios de criatividade
-
-1. **Envio de imagem pelo WhatsApp.** O agente desenha com matplotlib/Pillow o dashboard dos inversores solares, o
-   dashboard de clima e um calendário mensal, e os envia como foto (PNG; se passar de 700 KB, reduz a paleta ou cai
-   para JPEG). O bridge decodifica o base64, valida o formato e envia; se a imagem for inválida, entrega só o texto.
-2. **Integração extra.** Previsão do tempo (Open-Meteo via HA), agenda (Google Calendar via HA), lista de tarefas
-   (To-do do HA) e produção de dois inversores solares (Solarman e Sungrow), com fechamento diário automático.
-
----
-
-## 8. Decisões de projeto
+## 7. Decisões de projeto
 
 - **Fallback-first.** O sistema precisa continuar útil sem o LLM. Por isso os comandos fixos vivem na ponte, as regras críticas no HA e o agente é um serviço opcional.
 - **Modelo `qwen2.5:3b` em CPU.** A máquina tem cerca de 14 GiB de RAM e nenhuma GPU. Um 3B ocupa ~2 GB e responde em poucos segundos; modelos de 7-8B (como o Hermes sugerido) ficariam lentos demais. O enunciado aceita Qwen como alternativa com *tool calling*.
@@ -285,7 +249,7 @@ Outras decisões de segurança:
 
 ---
 
-## 9. Testes
+## 8. Testes
 
 ```bash
 # whatsapp_bridge (Node 20+)
@@ -305,8 +269,6 @@ varia com o texto), a conexão real com o WhatsApp e a renderização dos dashbo
 
 ---
 
-## 10. Uso responsável de IA
+## 9. Uso responsável de IA
 
 Partes deste projeto foram desenvolvidas com o apoio de um assistente de código (Claude, da Anthropic), utilizado como ferramenta de suporte na estruturação da arquitetura modular via MQTT, na implementação do `whatsapp_bridge` e do `llm_agent`, bem como na elaboração dos testes automatizados. Todo o código gerado foi revisado, adaptado às entidades e regras específicas do ambiente e validado manualmente pela autora para garantir conformidade funcional e segurança operacional.
-
----
