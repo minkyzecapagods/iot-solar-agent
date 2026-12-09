@@ -190,9 +190,10 @@ broker e importe os dashboards e automações de [`homeassistant-config/`](homea
 **5. Subir o bot e o agente.**
 
 ```bash
-docker compose --profile bridge up -d --build   # ponte WhatsApp
 docker compose --profile llm    up -d --build   # agente LLM
 docker compose logs -f whatsapp_bridge          # mostra o QR code / código de pareamento no 1º uso
+cd whatsapp_bridge/
+npm start                                       # subir bot
 ```
 
 Os dois `profiles` são independentes: com apenas o `bridge`, os comandos fixos continuam funcionando.

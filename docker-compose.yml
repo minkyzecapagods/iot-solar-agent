@@ -41,17 +41,17 @@ services:
       depends_on:
         - mosquitto
 
-  whatsapp_bridge:
-      build:
-        context: ./whatsapp_bridge
-        dockerfile: Dockerfile
-      container_name: whatsapp_bridge
-      profiles: ["bridge"]
-      restart: unless-stopped
-      env_file:
-        - ./whatsapp_bridge/.env
-      volumes:
-        - ./whatsapp_bridge/auth_info_baileys:/app/auth_info_baileys
-        - ./whatsapp_bridge/logs:/app/logs
-      depends_on:
-        - mosquitto
+  # whatsapp_bridge:
+  #     build:
+  #       context: ./whatsapp_bridge
+  #       dockerfile: Dockerfile
+  #     container_name: whatsapp_bridge
+  #     profiles: ["bridge"]
+  #     restart: unless-stopped
+  #     env_file:
+  #       - ./whatsapp_bridge/.env
+  #     volumes:
+  #       - ./whatsapp_bridge/auth_info_baileys:/app/auth_info_baileys
+  #       - ./whatsapp_bridge/logs:/app/logs
+  #     depends_on:
+  #       - mosquitto
